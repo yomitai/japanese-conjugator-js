@@ -1,0 +1,32 @@
+{
+	"name": "japanese-conjugator-js",
+	"version": "1.0.0",
+	"description": "Conjugate Japanese verbs and adjectives, with kana readings. One file, no dependencies, for browsers and Node.js.",
+	"keywords": [
+		"japanese",
+		"japanese-language",
+		"conjugation",
+		"conjugator",
+		"inflection",
+		"verbs",
+		"adjectives",
+		"jmdict",
+		"mecab",
+		"nihongo"
+	],
+	"homepage": "https://github.com/yomitai/japanese-conjugator-js",
+	"bugs": "https://github.com/yomitai/japanese-conjugator-js/issues",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/yomitai/japanese-conjugator-js.git"
+	},
+	"author": "Yomitai",
+	"license": "MIT",
+	"main": "japanese-conjugator.js",
+	"files": [
+		"japanese-conjugator.js"
+	],
+	"scripts": {
+		"test": "node --test"
+	}
+}
