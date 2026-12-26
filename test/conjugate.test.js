@@ -21,7 +21,6 @@ for (const item of cases.tables) {
 		assert.equal(table.reading, item.arguments[1]);
 		assert.equal(table.type, item.type);
 		assert.equal(table.type_label, item.type_label);
-		assert.deepEqual(table.alternatives, []);
 		assert.deepEqual(table.inflections.map(function(row) {
 			return [row.form, row.affirmative, row.negative, row.affirmative_reading, row.negative_reading];
 		}), item.inflections);
@@ -50,19 +49,11 @@ test("a noun passed as suru gets する added", function() {
 	assert.equal(table.reading, cases.noun_with_suru.reading);
 });
 
-test("a na-adjective that also takes する has an alternative table", function() {
-	const table = JapaneseConjugator.conjugate(...cases.alternative.arguments);
-	assert.equal(table.type, cases.alternative.type);
-	assert.equal(table.alternatives.length, 1);
-	assert.equal(table.alternatives[0].type, cases.alternative.alternative_type);
-	assert.equal(table.alternatives[0].word, cases.alternative.alternative_word);
-});
-
 test("a katakana reading is returned in hiragana", function() {
 	assert.equal(JapaneseConjugator.conjugate(...cases.katakana_reading.arguments).reading, cases.katakana_reading.reading);
 });
 
-test("the reading and part of speech can be left out", function() {
+test("the reading and type can be left out", function() {
 	assert.equal(JapaneseConjugator.conjugate("食べる").type, JapaneseConjugator.TYPE_ICHIDAN);
 });
 

@@ -4,7 +4,7 @@ Conjugate Japanese verbs and adjectives in JavaScript: 食べる → 食べな�
 
 - One file, no dependencies
 - Godan, ichidan, する and 来る verbs, i-adjectives and na-adjectives, including the irregular ones
-- Accepts part of speech text from JMdict and MeCab, or works the type out from the spelling
+- Works out the type of word from its spelling, so the word is usually all you need to pass
 
 The same library is available for PHP as [japanese-conjugator-php](https://github.com/yomitai/japanese-conjugator-php). Both take the same arguments and return the same result.
 
@@ -26,7 +26,7 @@ With Node.js or a bundler:
 const JapaneseConjugator = require("japanese-conjugator-js");
 // or: import JapaneseConjugator from "japanese-conjugator-js";
 
-const table = JapaneseConjugator.conjugate("食べる", "たべる", "ichidan");
+const table = JapaneseConjugator.conjugate("食べる", "たべる");
 
 for (const row of table.inflections) {
 	console.log(row.form + ": " + row.affirmative + " / " + row.negative);
@@ -41,33 +41,66 @@ In a page (served as UTF-8), the script adds one global, `JapaneseConjugator`:
 ```html
 <script src="japanese-conjugator.js"></script>
 <script>
-	var table = JapaneseConjugator.conjugate("食べる", "たべる", "ichidan");
+	var table = JapaneseConjugator.conjugate("食べる", "たべる");
 	console.log(table.inflections[4].affirmative); // 食べて
 </script>
 ```
 
-## `conjugate(word, reading, partOfSpeech)`
+### More examples
+
+Each call returns every form. This helper picks out one of them:
+
+```javascript
+const form = function(table, name, side) {
+	return table.inflections.find(function(row) { return row.form === name; })[side];
+};
+
+// A godan verb
+console.log(form(JapaneseConjugator.conjugate("書く"), "Te-form", "affirmative")); // 書いて
+
+// An ichidan verb
+console.log(form(JapaneseConjugator.conjugate("食べる"), "Past, polite", "affirmative")); // 食べました
+
+// The irregular verbs
+console.log(form(JapaneseConjugator.conjugate("する"), "Potential", "affirmative")); // できる
+console.log(form(JapaneseConjugator.conjugate("来る", "くる"), "Non-past", "negative_reading")); // こない
+console.log(form(JapaneseConjugator.conjugate("行く"), "Past", "affirmative")); // 行った
+
+// Adjectives
+console.log(form(JapaneseConjugator.conjugate("高い"), "Past", "negative")); // 高くなかった
+console.log(form(JapaneseConjugator.conjugate("いい"), "Non-past", "negative")); // よくない
+console.log(form(JapaneseConjugator.conjugate("静か"), "Te-form", "affirmative")); // 静かで
+
+// Spelled the same: 切る or 着る
+console.log(form(JapaneseConjugator.conjugate("きる", "", "godan"), "Non-past", "negative")); // きらない
+console.log(form(JapaneseConjugator.conjugate("きる", "", "ichidan"), "Non-past", "negative")); // きない
+
+// A noun that takes する
+console.log(form(JapaneseConjugator.conjugate("勉強", "べんきょう", "suru"), "Volitional", "affirmative")); // 勉強しよう
+
+// Not a verb or adjective
+try {
+	JapaneseConjugator.conjugate("ありがとうございました");
+} catch (error) {
+	console.log(error.message); // The type of this word is not clear from its spelling: pass the type if it is a verb or adjective
+}
+```
+
+## `conjugate(word, reading, type)`
 
 | Argument | |
 |---|---|
 | `word` | The dictionary form: `食べる`, `高い`, `静か` |
 | `reading` | Optional. The dictionary form in kana. Without it, the `_reading` fields repeat the written forms |
-| `partOfSpeech` | Optional, but recommended. The type of word, see below |
+| `type` | Optional. `godan`, `ichidan`, `suru`, `kuru`, `i_adjective` or `na_adjective`, also available as constants such as `JapaneseConjugator.TYPE_GODAN` |
 
-`partOfSpeech` can be:
+### When to pass the type
 
-- one of the types: `godan`, `ichidan`, `suru`, `kuru`, `i_adjective`, `na_adjective` (also available as constants, such as `JapaneseConjugator.TYPE_GODAN`)
-- the full part of speech text from JMdict, such as `Godan verb with 'ru' ending`. The short codes (`v5r`) are not recognised
-- the part of speech and conjugation type from MeCab with IPAdic, such as `動詞 五段・ラ行`. Analyse the dictionary form on its own. MeCab tags a few words wrongly (割る as 一段), and the type it gives is used as it is
+Without a type, it is worked out from the spelling. That covers nearly all verbs and i-adjectives, including exceptions such as 走る and 帰る, and the common na-adjectives. Pass the type for:
 
-A noun passed as `suru` gets する added: `勉強` is conjugated as `勉強する`.
-
-### Leaving out the part of speech
-
-The type is then worked out from the spelling. This is right for most words, including common exceptions such as 走る and 帰る, but spelling cannot settle everything:
-
-- きる is conjugated as 着る (ichidan), not 切る (godan). Write the kanji or pass the type.
-- Most na-adjectives look like nouns, so `静か` without a type is an error. Pass `na_adjective`.
+- **Words that are spelled the same.** きる is conjugated as 着る (ichidan), not 切る (godan). Writing the kanji also settles it.
+- **Less common na-adjectives.** They look like nouns, so without a type they are an error.
+- **Nouns that take する.** `勉強` with the type `suru` is conjugated as `勉強する`.
 
 ### Result
 
@@ -85,8 +118,7 @@ The type is then worked out from the spelling. This is right for most words, inc
 			"affirmative_reading": "たべる",
 			"negative_reading": "たべない"
 		}
-	],
-	"alternatives": []
+	]
 }
 ```
 
@@ -98,11 +130,9 @@ The type is then worked out from the spelling. This is right for most words, inc
 
 A form that does not exist, such as the negative volitional, is an empty string.
 
-`alternatives` holds further tables of the same shape. It is only filled when JMdict text says that a word of another type also takes する: 心配 is a na-adjective, with 心配する as an alternative.
-
 ### Errors
 
-`conjugate()` throws an `Error` when the word is empty, is not a verb or adjective, or does not have the ending its type requires.
+`conjugate()` throws an `Error` when the word is empty, is not a verb or adjective, does not have the ending its type requires, or the type is not one of the six.
 
 ## Irregular words
 
@@ -114,7 +144,7 @@ These are handled: する, 来る, 行く, ある, いい and its compounds (格
 npm test
 ```
 
-The expected results are in `test/cases.json`, which is the same file in both libraries. To report a wrong conjugation, open an issue with the word, its reading, the part of speech you passed and the form you expected.
+The expected results are in `test/cases.json`, which is the same file in both libraries. To report a wrong conjugation, open an issue with the word, its reading, the type you passed and the form you expected.
 
 ## License
 
