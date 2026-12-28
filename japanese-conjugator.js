@@ -31,9 +31,9 @@
 	var VARIANT_II = "ii"; //いい and its compounds (格好いい): よくない, not いくない
 	var VARIANT_KURERU = "kureru"; //くれる: the imperative is くれ, not くれろ
 	var VARIANT_NONE = "";
-	var VARIANT_OTONAU = "otonau"; //訪う read おとなう: 訪って; read とう it is one of the うて verbs, 訪うて
 	var VARIANT_SURU_SPECIAL = "suru_special"; //single kanji + する (達する): the potential is 達せる, not 達できる
 	var VARIANT_SURU_SPECIAL_SA = "suru_special_sa"; //the same, when the kanji reading does not end in っ or ん: 愛さない, 属さない, but 達しない, 関しない
+	var VARIANT_UTE = "ute"; //問う, 請う, 乞う, 恋う, and 訪う read とう: 問うて, not 問って
 	var VARIANT_ZURU = "zuru"; //信ずる: conjugates as 信じる apart from 信ずる and 信ずれば
 
 	//the last kana of a godan verb => its a, i, e and o rows
@@ -84,13 +84,12 @@
 		var te;
 		var ta;
 
-		//te / ta forms depend on the final syllable, with 行く and the うて verbs (問う, 請う, 乞う, 恋う, 訪う) irregular, also at
-		//the end of a phrase (許しを請う, 罪に問う, and their readings ゆるしをこう, つみにとう)
+		//te / ta forms depend on the final syllable, with 行く and the うて verbs (問う, 請う, 乞う, 恋う, 訪う) irregular
 		if (variant === VARIANT_IKU) {
 			//行く is 行って; its reading ゆく borrows いって
 			te = stem.replace(/ゆ$/, "い") + "って";
 			ta = stem.replace(/ゆ$/, "い") + "った";
-		} else if (variant !== VARIANT_OTONAU && /([問請乞恋訪]う|(^|を|に)[とこ]う|うらどう)$/.test(base)) {
+		} else if (variant === VARIANT_UTE) {
 			te = base + "て";
 			ta = base + "た";
 		} else if (last === "く") {
@@ -346,8 +345,11 @@
 				if (/(ある|有る|在る)$/.test(word)) {
 					return VARIANT_ARU;
 				}
-				if (/おとなう$/.test(reading)) {
-					return VARIANT_OTONAU;
+				if (/[問請乞恋訪]う$/.test(word) && /おとなう$/.test(reading) === false) {
+					return VARIANT_UTE; //訪う read おとなう is regular: 訪って
+				}
+				if (/(^|を|に)(とう|こう)$/.test(word)) {
+					return VARIANT_UTE; //the same verbs written in kana, alone or after a particle (ゆるしをこう, つみにとう)
 				}
 				return VARIANT_NONE;
 			case TYPE_ICHIDAN:
